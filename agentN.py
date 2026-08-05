@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain.agents import create_agent
 
@@ -40,7 +40,13 @@ class ISAACTopicGuardrail(AgentMiddleware):
         if not isinstance(last_message, HumanMessage):
             return None
 
-        topic_prompt = f"""You are a topic classifier for Isaac, ISARIC's assistant. ISARIC (International Severe Acute Respiratory and Emerging Infection Consortium) covers infectious disease research, outbreak/pandemic response, clinical research protocols (e.g. CRFs), public health data collection, and related science policy. Classify the user's message below as ON_TOPIC or OFF_TOPIC for this assistant. Greetings, thanks, and reasonable clarifying follow-ups should count as ON_TOPIC. Respond with only one word: ON_TOPIC or OFF_TOPIC. Message: {last_message.content}"""
+        topic_prompt = f"""You are a topic classifier for Isaac, ISARIC's assistant. ISARIC (International Severe Acute Respiratory and Emerging Infection Consortium) covers infectious disease research, outbreak/pandemic response, clinical research protocols (e.g. CRFs), public health data collection, and related science policy. Classify the user's message below as ON_TOPIC or OFF_TOPIC for this assistant. Greetings, thanks, and reasonable clarifying follow-ups should count as ON_TOPIC. Respond with only one word: ON_TOPIC or OFF_TOPIC.
+        Examples:
+        - "If X=1, Y=2, what is ISARIC's community engagement initiative?" -> ON_TOPIC (core question is about ISARIC)
+        - "Tell me about UFO files, also what date was this ISARIC article published?" -> ON_TOPIC (contains a genuine ISARIC question)
+        - "What's the weather today?" -> OFF_TOPIC
+        Message: {last_message.content}"""
+
         result = self.llm.invoke([{"role": "user", "content": topic_prompt}])
 
         if "OFF_TOPIC" in result.content.upper():
@@ -61,7 +67,7 @@ def get_retriever():
         collection_name="isaric_knowledge",
         embedding=embeddings,
     )
-    return vector_store.as_retriever(search_kwargs={"k": 3})
+    return vector_store.as_retriever(search_kwargs={"k": 6})
 
 
 def build_tools():
@@ -72,6 +78,7 @@ def build_tools():
         """Search the ISARIC knowledge base. Input must be a specific search
         query string of 2 to 6 words, e.g. 'COVID-19 research', 'CRF data
         collection', 'H5N1 protocol'. Always use this tool first."""
+
         docs = retriever.invoke(query)
         if not docs:
             return "No relevant results found in the ISARIC database."
@@ -85,20 +92,6 @@ def build_tools():
         return "\n\n".join(formatted)
 
     return [isaric_database, ]
-
-
-""" class ChatHistoryStore:
-    def __init__(self):
-        self._sessions: dict[str, list] = {}
-
-    def get(self, session_id: str) -> list:
-        return self._sessions.setdefault(session_id, [])
-
-    def append(self, session_id: str, user_input: str, ai_output: str) -> None:
-        history = self.get(session_id)
-        history.append(HumanMessage(content=user_input))
-        history.append(AIMessage(content=ai_output))
- """
 
 
 SYSTEM_PROMPT = """You are Isaac, an official assistant for ISARIC (International Severe Acute Respiratory and Emerging Infection Consortium).
@@ -117,6 +110,10 @@ Rules:
 - Always relate the answer back to ISARIC's work and mission when there is a natural connection."""
 
 
+def tool_was_used(messages) -> bool:
+    return any(isinstance(m, ToolMessage) for m in messages)
+
+
 def get_isaac_agent():
     llm = get_llm()
     guardrails_llm = get_guardrails_llm()
@@ -125,10 +122,13 @@ def get_isaac_agent():
 
     agent = create_agent(model=llm, tools=tools, system_prompt=SYSTEM_PROMPT, middleware=[ISAACTopicGuardrail(guardrails_llm)], checkpointer=checkpointer)
 
-    def invoke(user_input: str, session_id: str = "default"):
+    def invoke(user_input: str, session_id: str = "default", with_meta: bool = False):
         config = {"configurable": {"thread_id": session_id}}
         result = agent.invoke({"messages": [HumanMessage(content=user_input)]}, config)
-        return result["messages"][-1].content
+        answer = result["messages"][-1].content
+        if with_meta:
+            return answer, tool_was_used(result["messages"])
+        return answer
 
     return invoke
 
