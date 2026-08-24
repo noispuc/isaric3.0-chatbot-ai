@@ -9,10 +9,10 @@ from langchain_ollama import ChatOllama
 from langchain_huggingface import HuggingFaceEmbeddings
 from rouge_score import rouge_scorer
 
-import agentN
+import agentN, agentG
 
-MODELS = os.getenv("ISAAC_BENCHMARK_MODELS", "granite4.1:3b,llama3.2:3b").split(",")
-GUARDRAIL_MODEL = os.getenv("ISAAC_GUARDRAIL_MODEL", "llama3.2:3b")
+MODELS = os.getenv("ISAAC_BENCHMARK_MODELS", "granite4:1b,granite4.1:3b,llama3:8b").split(",")
+GUARDRAIL_MODEL = os.getenv("ISAAC_GUARDRAIL_MODEL", "ibm/granite3.2-guardian:3b")
 
 TEST_CASES = [
     {
@@ -105,12 +105,12 @@ tools = agentN.build_tools()
 
 for model_name in MODELS:
     llm = ChatOllama(model=model_name, temperature=0)
-    guardrail_llm = ChatOllama(model=GUARDRAIL_MODEL, temperature=0)
+    guardrail = agentG.NLPTopicGuardrail(agentG.build_topic_classifier())
     agent = create_agent(
         model=llm,
         tools=tools,
         system_prompt=agentN.SYSTEM_PROMPT,
-        middleware=[agentN.ISAACTopicGuardrail(guardrail_llm)],
+        middleware=[guardrail],
     )
 
 
@@ -124,8 +124,7 @@ for model_name in MODELS:
         start = perf_counter()
         result = agent.invoke({"messages": [HumanMessage(content=case["query"])]})
         tool_used = agentN.tool_was_used(result["messages"])
-        elapsed = perf_counter() - start
-        latencies.append(elapsed)
+        latencies.append(perf_counter() - start)
 
         answer = result["messages"][-1].content
         r, s = score(answer, case["reference"])
