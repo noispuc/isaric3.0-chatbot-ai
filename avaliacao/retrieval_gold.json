@@ -1,0 +1,308 @@
+{
+ "description": "Gabarito de evidências para avaliar a busca (veja avaliacao/retrieval_eval.py e Notion (Avaliação do Isaac)). Perguntas iguais às de test_isaac.py.",
+ "questions": [
+  {
+   "question": "How do I request access to ISARIC clinical data?",
+   "collection": "isaric",
+   "note": "O processo está na página 'Accessing COVID-19 clinical data' e na de acesso e colaboração.",
+   "facts": [
+    {
+     "id": "como_solicitar",
+     "any": [
+      {
+       "pattern": "data access application form",
+       "source": "accessing-covid-19-clinical-data"
+      },
+      {
+       "pattern": "Submit a Statistical Analysis Plan",
+       "source": "data-access-and-collaboration"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Is there a fee to access data from the ISARIC data platform?",
+   "collection": "isaric",
+   "note": "A base só afirma que o SISTEMA DE COLETA é gratuito ('free to use'); não diz nada sobre taxa de ACESSO aos dados. A pergunta é ambígua em relação à base.",
+   "facts": [
+    {
+     "id": "gratuito",
+     "any": [
+      {
+       "pattern": "free to use",
+       "source": "resources/data/data-collection"
+      },
+      {
+       "pattern": "free to use",
+       "source": "data-management-hosting"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "What is the Data Access Committee and what does it do?",
+   "collection": "isaric",
+   "note": "A base só lista o Comitê como recurso de apoio; não descreve o que ele faz.",
+   "facts": [
+    {
+     "id": "menciona_dac",
+     "any": [
+      {
+       "pattern": "Data Access Committee",
+       "source": "accessing-covid-19-clinical-data"
+      }
+     ]
+    }
+   ],
+   "known_miss": "linha de base 2026-11-29: evidência existe mas não entra no top-10 (o trecho só lista o DAC como recurso)"
+  },
+  {
+   "question": "What is the difference between the CORE CRF and the RAPID CRF?",
+   "collection": "isaric",
+   "note": "As duas descrições estão na página do CRF.",
+   "facts": [
+    {
+     "id": "core",
+     "any": [
+      {
+       "pattern": "CORE CRF",
+       "source": "covid-19-crf"
+      }
+     ]
+    },
+    {
+     "id": "rapid",
+     "any": [
+      {
+       "pattern": "RAPID CRF",
+       "source": "covid-19-crf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Which system is used to enter data on the ISARIC data platform?",
+   "collection": "isaric",
+   "note": "REDCap, descrito nas páginas de coleta e de hospedagem de dados.",
+   "facts": [
+    {
+     "id": "redcap",
+     "any": [
+      {
+       "pattern": "REDCap",
+       "source": "resources/data/data-collection"
+      },
+      {
+       "pattern": "REDCap",
+       "source": "data-management-hosting"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "What do I need to submit to start a new analysis on the ISARIC platform?",
+   "collection": "isaric",
+   "note": "Plano de análise estatística (SAP).",
+   "facts": [
+    {
+     "id": "sap",
+     "any": [
+      {
+       "pattern": "Statistical Analysis Plan|analysis plan form",
+       "source": "data-access-and-collaboration"
+      },
+      {
+       "pattern": "statistical analysis plan",
+       "source": "accessing-covid-19-clinical-data"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Como posso contribuir com dados para a plataforma de dados do ISARIC?",
+   "collection": "isaric",
+   "note": "Pergunta em português; a base está em inglês (busca multilíngue).",
+   "facts": [
+    {
+     "id": "contribuir",
+     "any": [
+      {
+       "pattern": "contributing data|contribute data",
+       "source": "covid-19-data-management-hosting"
+      },
+      {
+       "pattern": "Contributing data",
+       "source": "accessing-covid-19-clinical-data"
+      },
+      {
+       "pattern": "contributing data",
+       "source": "covid-19-crf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Onde vejo quais tipos de dados estão disponíveis na plataforma?",
+   "collection": "isaric",
+   "note": "Pergunta em português; o 'data inventory' é o catálogo de dados.",
+   "facts": [
+    {
+     "id": "inventario",
+     "any": [
+      {
+       "pattern": "data inventory",
+       "source": "accessing-covid-19-clinical-data"
+      }
+     ]
+    }
+   ],
+   "known_miss": "linha de base 2026-11-29: falha em PT e em EN (descasamento de vocabulário: 'data inventory' x 'types of data')"
+  },
+  {
+   "question": "Which ISARIC protocol is used to collect clinical data from hospitalised patients?",
+   "collection": "isaric",
+   "note": "Clinical Characterisation Protocol (CCP).",
+   "facts": [
+    {
+     "id": "ccp",
+     "any": [
+      {
+       "pattern": "Clinical Characterisation Protocol",
+       "source": "clinical-characterisation-protocol"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "O que é um hub de pesquisa do ISARIC e quais existem?",
+   "collection": "isaric",
+   "note": "Página 'Hubs'. Pergunta em português.",
+   "facts": [
+    {
+     "id": "hubs",
+     "any": [
+      {
+       "pattern": "A Hub is an ISARIC-affiliated institution|Our current Hubs",
+       "source": "about-us/hubs"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Which mosquito transmits dengue?",
+   "collection": "sinan",
+   "note": "Aedes aegypti, nas páginas do portal e nos artigos.",
+   "facts": [
+    {
+     "id": "vetor",
+     "any": [
+      {
+       "pattern": "dengue.{0,300}Aedes|Aedes.{0,300}dengue"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Quais são os sinais de alarme da dengue?",
+   "collection": "sinan",
+   "note": "Pergunta em português; os sinais (warning signs) estão em artigos em inglês.",
+   "facts": [
+    {
+     "id": "sinais",
+     "any": [
+      {
+       "pattern": "warning signs",
+       "source": "PIIS120197122600514X"
+      },
+      {
+       "pattern": "warning signs",
+       "source": "international_multicentre"
+      }
+     ]
+    }
+   ],
+   "known_miss": "linha de base 2026-11-29: PT não acha (EN acha no 10º); busca densa fraca nesse caso"
+  },
+  {
+   "question": "Is yellow fever a notifiable disease in Brazil?",
+   "collection": "sinan",
+   "note": "Nenhum trecho afirma que a febre amarela é de notificação compulsória (o portal só tem links para a ficha de notificação). Lacuna esperada da base.",
+   "facts": [
+    {
+     "id": "notificavel",
+     "any": [
+      {
+       "pattern": "yellow fever.{0,200}(notifiable|reportable|compulsory|mandatory)|febre amarela.{0,200}(compuls|obrigat)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "Compare what ISARIC and SINAN offer for infectious disease data.",
+   "collection": "both",
+   "note": "Um fato de cada base: dados da plataforma ISARIC e fichas de notificação do SINAN.",
+   "facts": [
+    {
+     "id": "isaric",
+     "any": [
+      {
+       "pattern": "Clinical Epidemiology Platform|data inventory",
+       "source": "resources/data"
+      }
+     ]
+    },
+    {
+     "id": "sinan",
+     "any": [
+      {
+       "pattern": "Ficha de notificação/investigação",
+       "source": "portalsinan"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "What do research papers report about risk factors for severe dengue?",
+   "collection": "sinan",
+   "note": "Artigos em PDF.",
+   "facts": [
+    {
+     "id": "fatores_risco",
+     "any": [
+      {
+       "pattern": "risk factors?.{0,120}(severe|severity)|(severe|severity).{0,120}risk factors?",
+       "source": ".pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "question": "O que a literatura científica descreve sobre complicações da chikungunya?",
+   "collection": "sinan",
+   "note": "Artigo em PDF sobre chikungunya; pergunta em português.",
+   "facts": [
+    {
+     "id": "complicacoes",
+     "any": [
+      {
+       "pattern": "chikungunya.{0,300}(complication|chronic|arthr)|(complication|chronic|arthr).{0,300}chikungunya",
+       "source": "1-s2.0-S1201971226006855"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

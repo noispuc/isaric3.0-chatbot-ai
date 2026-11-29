@@ -1,9 +1,0 @@
-langchain
-langchain-core
-langchain-ollama
-langchain-groq
-langchain-huggingface
-langchain-qdrant
-qdrant-client
-ollama
-python-dotenv

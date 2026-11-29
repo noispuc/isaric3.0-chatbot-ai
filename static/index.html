@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isaac · ISARIC</title>
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --surface2: #eef1f4; --text: #16202a; --muted: #5a6775;
+  --border: #dbe1e7; --accent: #0b6e99; --accent-ink: #ffffff; --accent-soft: #e2f0f6;
+  --ok: #17703f; --ok-bg: #dff3e7; --warn: #8a5600; --warn-bg: #fcefd2;
+  --bad: #a8231b; --bad-bg: #fae3e0; --none-bg: #e8ebef;
+  --shadow: 0 1px 2px rgba(16,24,32,.06), 0 6px 20px rgba(16,24,32,.06);
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #171d24; --surface2: #1e262f; --text: #e6ebf0; --muted: #98a5b3;
+    --border: #2a343f; --accent: #4cb4dc; --accent-ink: #06222e; --accent-soft: #163341;
+    --ok: #62d08f; --ok-bg: #153626; --warn: #f0b94d; --warn-bg: #3a2c0e;
+    --bad: #ff8d84; --bad-bg: #44201d; --none-bg: #252e38;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #171d24; --surface2: #1e262f; --text: #e6ebf0; --muted: #98a5b3;
+  --border: #2a343f; --accent: #4cb4dc; --accent-ink: #06222e; --accent-soft: #163341;
+  --ok: #62d08f; --ok-bg: #153626; --warn: #f0b94d; --warn-bg: #3a2c0e;
+  --bad: #ff8d84; --bad-bg: #44201d; --none-bg: #252e38;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+
+.app { display: grid; grid-template-columns: 248px 1fr; height: 100vh; }
+.side {
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+.logo {
+  width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font-weight: 700; font-size: 18px;
+}
+.brand b { display: block; line-height: 1.2; }
+.brand span { font-size: 12px; color: var(--muted); }
+.nav {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+  background: none; border: 0; cursor: pointer; text-align: left; width: 100%; color: var(--muted);
+}
+.nav:hover { background: var(--surface2); color: var(--text); }
+.nav[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav svg { width: 18px; height: 18px; flex: none; }
+.side-sep { height: 1px; background: var(--border); margin: 12px 0; }
+.side .grow { flex: 1; }
+.side small { color: var(--muted); font-size: 12px; padding: 0 8px; }
+
+main { min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+.view { display: none; flex: 1; min-height: 0; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ---------- chat ---------- */
+#messages { flex: 1; overflow-y: auto; padding: 28px 20px 12px; scroll-behavior: smooth; }
+.thread { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.welcome { text-align: center; padding: 8vh 0 0; }
+.welcome h1 { font-size: 26px; margin: 12px 0 6px; }
+.welcome p { color: var(--muted); max-width: 520px; margin: 0 auto 22px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.chip {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  padding: 9px 16px; cursor: pointer; font-size: 14px;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.msg { display: flex; gap: 12px; align-items: flex-start; }
+.msg.user { flex-direction: row-reverse; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; background: var(--accent); color: var(--accent-ink);
+}
+.msg.user .avatar { background: var(--surface2); color: var(--muted); }
+.bubble { max-width: min(680px, 100%); min-width: 0; }
+.msg.user .bubble {
+  background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 16px 16px 4px 16px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.msg.bot .bubble .body {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 4px 16px 16px 16px;
+  padding: 12px 16px; box-shadow: var(--shadow); overflow-wrap: anywhere;
+}
+.body p { margin: 0 0 10px; } .body p:last-child, .body ul:last-child, .body ol:last-child { margin-bottom: 0; }
+.body ul, .body ol { margin: 0 0 10px; padding-left: 22px; }
+.body h4 { margin: 12px 0 6px; font-size: 15px; }
+.body code { background: var(--surface2); padding: 1px 5px; border-radius: 5px; font-size: 13.5px; }
+.tag {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; margin-bottom: 8px;
+}
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 6px 4px 0; }
+.sources { margin-top: 10px; }
+.sources h5 { margin: 0 0 6px 2px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.src {
+  display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 11px; text-decoration: none; color: var(--text); min-width: 0;
+}
+a.src:hover { border-color: var(--accent); }
+.src .n {
+  flex: none; width: 20px; height: 20px; border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+  font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px;
+}
+.src .t { min-width: 0; }
+.src .t b { display: block; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.src .t span { font-size: 12px; color: var(--muted); }
+.kind { font-weight: 600; }
+.typing { display: inline-flex; gap: 5px; padding: 6px 2px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.err { color: var(--bad); }
+.retry { margin-left: 8px; background: none; border: 1px solid var(--bad); color: var(--bad); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+.composer { border-top: 1px solid var(--border); background: var(--bg); padding: 14px 20px 18px; }
+.composer form {
+  max-width: 820px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 8px 8px 8px 16px;
+  box-shadow: var(--shadow);
+}
+.composer form:focus-within { border-color: var(--accent); }
+.composer textarea { flex: 1; border: 0; background: none; resize: none; outline: none; max-height: 160px; padding: 7px 0; }
+.send {
+  border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 10px; width: 40px; height: 40px;
+  cursor: pointer; display: grid; place-items: center; flex: none;
+}
+.send:disabled { opacity: .45; cursor: not-allowed; }
+.send svg { width: 20px; height: 20px; }
+.hint { max-width: 820px; margin: 6px auto 0; font-size: 12px; color: var(--muted); text-align: center; }
+
+/* ---------- métricas ---------- */
+.mwrap { flex: 1; overflow-y: auto; padding: 26px 28px 40px; }
+.mhead { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 18px; }
+.mhead h2 { margin: 0; font-size: 22px; flex: 1 1 auto; }
+.tabs { display: inline-flex; background: var(--surface2); border-radius: 10px; padding: 3px; }
+.tabs button { border: 0; background: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+select, .check {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px;
+}
+.check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.card h3 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.card .big { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.card .sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.bar { height: 7px; border-radius: 99px; background: var(--none-bg); margin: 10px 0 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+.bar i.mid { background: var(--warn); } .bar i.low { background: var(--bad); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); } .pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.err { background: var(--warn-bg); color: var(--warn); }
+.tablebox { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--surface2); font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tbody tr.q { cursor: pointer; } tbody tr.q:hover { background: var(--surface2); }
+td.qtext { min-width: 280px; max-width: 520px; } td.cat { color: var(--muted); font-size: 13px; white-space: nowrap; }
+td.cell { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+td.cell.ok { background: var(--ok-bg); color: var(--ok); } td.cell.bad { background: var(--bad-bg); color: var(--bad); }
+td.cell.err { background: var(--warn-bg); color: var(--warn); } td.cell.none { background: var(--none-bg); color: var(--muted); }
+tr.detail td { background: var(--surface2); font-size: 13.5px; }
+tr.detail ul { margin: 0; padding-left: 18px; } tr.detail li { margin-bottom: 6px; }
+.empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+.empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+.legend { font-size: 12.5px; color: var(--muted); margin: 10px 2px 0; }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .brand { padding: 0 8px 0 0; } .brand span, .side small, .side-sep, .side .grow { display: none; }
+  .nav { width: auto; padding: 7px 10px; }
+  .nav.icon .lbl { display: none; }
+  main { height: auto; min-height: 0; } .app { height: 100vh; } main { overflow: hidden; }
+  .mwrap { padding: 18px 14px 40px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">I</div><div><b>Isaac</b><span>Assistente ISARIC</span></div></div>
+    <button class="nav" id="nav-chat" data-view="chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat</button>
+    <button class="nav" id="nav-metrics" data-view="metrics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Métricas</button>
+    <div class="side-sep"></div>
+    <button class="nav icon" id="btn-new" title="Nova conversa" aria-label="Nova conversa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Nova conversa</span></button>
+    <button class="nav icon" id="btn-export" title="Exportar conversa (.md)" aria-label="Exportar conversa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl">Exportar (.md)</span></button>
+    <div class="grow"></div>
+    <button class="nav icon" id="btn-theme" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">Tema claro/escuro</span></button>
+    <small>Respostas baseadas nas fontes ISARIC e SINAN.</small>
+  </aside>
+
+  <main>
+    <section class="view" id="view-chat">
+      <div id="messages"><div class="thread" id="thread"></div></div>
+      <div class="composer">
+        <form id="form">
+          <textarea id="input" rows="1" placeholder="Pergunte sobre a ISARIC, dengue, zika, chikungunya…" aria-label="Sua pergunta"></textarea>
+          <button class="send" id="send" type="submit" aria-label="Enviar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+        </form>
+        <div class="hint">Enter envia · Shift+Enter quebra linha</div>
+      </div>
+    </section>
+
+    <section class="view" id="view-metrics">
+      <div class="mwrap" id="mwrap"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* sem armazenamento: segue sem lembrar */ } },
+};
+
+/* ---------- tema ---------- */
+const savedTheme = store.get("isaac-theme");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("#btn-theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  const next = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  store.set("isaac-theme", next);
+};
+
+/* ---------- navegação ---------- */
+function show(view) {
+  for (const v of ["chat", "metrics"]) {
+    $("#view-" + v).classList.toggle("active", v === view);
+    const nav = $("#nav-" + v);
+    if (v === view) nav.setAttribute("aria-current", "page"); else nav.removeAttribute("aria-current");
+  }
+  if (view === "metrics") loadMetrics();
+  if (view === "chat") $("#input").focus();
+}
+document.querySelectorAll(".nav[data-view]").forEach(b => b.onclick = () => { location.hash = b.dataset.view; });
+addEventListener("hashchange", () => show(location.hash === "#metrics" ? "metrics" : "chat"));
+
+/* ---------- markdown simples (texto sempre escapado antes) ---------- */
+function inline(s) {
+  return s
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]*[^\s<).,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+}
+function md(src) {
+  let html = "", para = [], list = null;
+  const flushPara = () => { if (para.length) { html += "<p>" + inline(para.join("<br>")) + "</p>"; para = []; } };
+  const flushList = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const line of esc(src).split("\n")) {
+    let m;
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { flushPara(); if (list !== "ul") { flushList(); html += "<ul>"; list = "ul"; } html += "<li>" + inline(m[1]) + "</li>"; }
+    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flushPara(); if (list !== "ol") { flushList(); html += "<ol>"; list = "ol"; } html += "<li>" + inline(m[1]) + "</li>"; }
+    else if ((m = line.match(/^#{1,4}\s+(.*)$/))) { flushPara(); flushList(); html += "<h4>" + inline(m[1]) + "</h4>"; }
+    else if (!line.trim()) { flushPara(); flushList(); }
+    else { flushList(); para.push(line); }
+  }
+  flushPara(); flushList();
+  return html;
+}
+
+/* ---------- chat ---------- */
+const SUGGESTIONS = [
+  "O que é a ISARIC?",
+  "Onde ficam os hubs da ISARIC?",
+  "Quais são os sinais de alarme da dengue?",
+  "Como a chikungunya é transmitida?",
+];
+let sessionId = crypto.randomUUID();
+let history = [];
+let busy = false;
+const thread = $("#thread"), input = $("#input"), sendBtn = $("#send");
+
+function scrollDown() { const m = $("#messages"); m.scrollTop = m.scrollHeight; }
+
+function renderWelcome() {
+  thread.innerHTML = `<div class="welcome">
+    <div class="logo" style="margin:0 auto;width:52px;height:52px;font-size:26px">I</div>
+    <h1>Olá, eu sou o Isaac</h1>
+    <p>Respondo com base nas fontes da ISARIC e do SINAN e mostro de onde veio cada informação.</p>
+    <div class="chips">${SUGGESTIONS.map(s => `<button class="chip">${esc(s)}</button>`).join("")}</div></div>`;
+  thread.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+}
+
+function sourceCard(s, i) {
+  const web = /^https?:\/\//i.test(s.url);
+  const file = s.url.split(/[\\/]/).pop();
+  let where = file;
+  if (web) { try { const u = new URL(s.url); where = u.hostname + (u.pathname !== "/" ? u.pathname : ""); } catch { where = s.url; } }
+  const looksLikePath = /^\.{0,2}[\\/]/.test(s.title) || s.title === s.url;
+  const title = looksLikePath ? file : s.title;
+  const inner = `<span class="n">${i + 1}</span><span class="t"><b>${esc(title)}</b>
+    <span><span class="kind">${s.kind === "PDF" ? "PDF" : "Site"}</span> · ${esc(where)}</span></span>`;
+  return web
+    ? `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+    : `<div class="src" title="Arquivo local da base de conhecimento">${inner}</div>`;
+}
+
+function botHtml(r) {
+  let tag = "";
+  if (r.blocked) tag = '<span class="tag bad">Fora do escopo do Isaac</span>';
+  else if (r.not_found) tag = '<span class="tag warn">Não encontrado na base</span>';
+  const meta = [];
+  if (r.latency_s != null) meta.push(`${r.latency_s}s`);
+  if (r.tools?.length) meta.push("consultou: " + r.tools.map(esc).join(", "));
+  const src = r.sources?.length
+    ? `<div class="sources"><h5>Fontes (${r.sources.length})</h5><div class="src-grid">${r.sources.map(sourceCard).join("")}</div></div>` : "";
+  return `<div class="body">${tag}${md(r.answer)}</div>${src}${meta.length ? `<div class="meta">${meta.map(m => `<span>${m}</span>`).join("")}</div>` : ""}`;
+}
+
+function addMsg(role, html) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  el.innerHTML = `<div class="avatar">${role === "user" ? "V" : "I"}</div><div class="bubble">${html}</div>`;
+  thread.appendChild(el);
+  scrollDown();
+  return el;
+}
+
+async function ask(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  if (!history.length) thread.innerHTML = "";
+  history.push({ role: "user", text });
+  addMsg("user", esc(text));
+  const pending = addMsg("bot", '<div class="typing"><i></i><i></i><i></i></div>');
+  setBusy(true);
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, session_id: sessionId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+    history.push({ role: "assistant", text: data.answer, sources: data.sources, blocked: data.blocked, not_found: data.not_found });
+    pending.querySelector(".bubble").innerHTML = botHtml(data);
+  } catch (e) {
+    pending.querySelector(".bubble").innerHTML =
+      `<div class="body err">${esc(e.message || "Falha de conexão.")}<button class="retry">Tentar de novo</button></div>`;
+    pending.querySelector(".retry").onclick = () => { history.pop(); pending.previousElementSibling.remove(); pending.remove(); ask(text); };
+  } finally {
+    setBusy(false);
+    scrollDown();
+    input.focus();
+  }
+}
+function setBusy(v) { busy = v; sendBtn.disabled = v; }
+
+$("#form").onsubmit = e => { e.preventDefault(); const t = input.value; input.value = ""; autosize(); ask(t); };
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#form").requestSubmit(); } });
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  input.style.overflowY = input.scrollHeight > 160 ? "auto" : "hidden";
+}
+input.addEventListener("input", autosize);
+
+$("#btn-new").onclick = () => { if (busy) return; sessionId = crypto.randomUUID(); history = []; renderWelcome(); location.hash = "chat"; input.focus(); };
+$("#btn-export").onclick = () => {
+  if (!history.length) return;
+  const lines = [`# Conversa com Isaac — ${new Date().toLocaleString("pt-BR")}`, ""];
+  for (const m of history) {
+    lines.push(`**${m.role === "user" ? "Você" : "Isaac"}**: ${m.text}`, "");
+    if (m.sources?.length) { lines.push("Fontes:"); m.sources.forEach(s => lines.push(`- ${s.title} — ${s.url}`)); lines.push(""); }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/markdown" }));
+  a.download = `isaac_conversa_${sessionId.slice(0, 8)}.md`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- métricas ---------- */
+const mstate = { tab: "quality", qrun: "", brun: "", onlyProblems: false, category: "" };
+let mdata = null;
+
+async function loadMetrics() {
+  const box = $("#mwrap");
+  if (!mdata) box.innerHTML = '<div class="empty">Carregando…</div>';
+  try {
+    const qs = new URLSearchParams({ qrun: mstate.qrun, brun: mstate.brun });
+    const res = await fetch("/api/metrics?" + qs);
+    if (!res.ok) throw new Error(`Erro ${res.status}`);
+    mdata = await res.json();
+    renderMetrics();
+  } catch (e) {
+    box.innerHTML = `<div class="empty"><b>Não foi possível carregar as métricas</b>${esc(e.message)}</div>`;
+  }
+}
+
+const level = v => (v == null ? "" : v >= 0.8 ? "" : v >= 0.5 ? "mid" : "low");
+const fmt = (v, d = 2) => (v == null ? "–" : Number(v).toFixed(d));
+
+function qualityCell(c) {
+  if (!c) return '<td class="cell none">–</td>';
+  const tip = esc(c.reason || "");
+  if (c.status === "ERRO-JUIZ") return `<td class="cell err" title="${tip}">erro</td>`;
+  if (c.status === "ABAIXO") return `<td class="cell bad" title="${tip}">${fmt(c.score)} ▼</td>`;
+  return `<td class="cell ok" title="${tip}">${fmt(c.score)}</td>`;
+}
+
+function renderQuality(q) {
+  if (!q.available) return emptyState("Ainda não há dados de qualidade", q.hint);
+  const cards = q.summary.map(s => `<div class="card"><h3>${esc(s.metric)}</h3>
+    <div class="big">${fmt(s.avg)}</div>
+    <div class="bar"><i class="${level(s.avg)}" style="width:${Math.round((s.avg || 0) * 100)}%"></i></div>
+    <div class="pills"><span class="pill ok">${s.ok} ok</span>${s.below ? `<span class="pill bad">${s.below} abaixo</span>` : ""}${s.error ? `<span class="pill err">${s.error} sem nota</span>` : ""}</div></div>`).join("");
+  const cats = [...new Set(q.questions.map(x => x.category))].sort();
+  let rows = q.questions;
+  if (mstate.category) rows = rows.filter(x => x.category === mstate.category);
+  if (mstate.onlyProblems) rows = rows.filter(x => Object.values(x.cells).some(c => c.status !== "OK"));
+  const body = rows.map((x, i) => {
+    const probs = Object.entries(x.cells).filter(([, c]) => c.status !== "OK");
+    return `<tr class="q" data-i="${i}"><td class="cat">${esc(x.category)}</td><td class="qtext">${esc(x.question)}</td>
+      ${q.metrics.map(m => qualityCell(x.cells[m])).join("")}<td class="cell none">${fmt(x.agent_time_s, 1)}s</td></tr>
+      <tr class="detail" hidden><td colspan="${q.metrics.length + 3}">
+        <div><b>Ferramentas:</b> usou ${esc(x.tools_used || "nenhuma")} · esperava ${esc(x.expected_tools || "nenhuma")} · ${fmt(x.n_sources, 0)} fonte(s)</div>
+        <ul>${Object.entries(x.cells).map(([m, c]) => `<li><b>${esc(m)}</b> (${c.status}${c.score != null ? ", " + fmt(c.score) : ""}): ${esc(c.reason || "sem justificativa")}</li>`).join("")}</ul></td></tr>`;
+  }).join("");
+  return `<div class="cards">${cards}
+      <div class="card"><h3>Tempo médio do agente</h3><div class="big">${fmt(q.avg_time_s, 1)}s</div><div class="sub">${q.questions.length} perguntas</div></div></div>
+    <div class="mhead" style="margin-bottom:10px">
+      <select id="f-cat" aria-label="Categoria"><option value="">Todas as categorias</option>${cats.map(c => `<option ${c === mstate.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <label class="check"><input type="checkbox" id="f-prob" ${mstate.onlyProblems ? "checked" : ""}> Só com problemas</label></div>
+    <div class="tablebox"><table><thead><tr><th>Categoria</th><th>Pergunta</th>${q.metrics.map(m => `<th>${esc(m)}</th>`).join("")}<th>Tempo</th></tr></thead>
+      <tbody>${body || `<tr><td colspan="${q.metrics.length + 3}" class="empty">Nenhuma pergunta com esse filtro.</td></tr>`}</tbody></table></div>
+    <div class="legend">▼ = abaixo do mínimo · erro = o juiz não conseguiu calcular (ex.: limite de requisições) · clique numa linha para ver as justificativas.</div>`;
+}
+
+function benchCell(m) {
+  if (!m) return '<td class="cell none">–</td>';
+  const good = m.behavior_ok && m.tools_ok;
+  const txt = m.rouge != null ? `${fmt(m.rouge)} / ${fmt(m.similarity)}` : m.behavior_ok ? "ok" : esc(m.behavior);
+  return `<td class="cell ${good ? (m.rouge != null && m.rouge < 0.15 ? "err" : "ok") : "bad"}" title="${esc(m.answer)}">${txt}${good ? "" : " ▼"}</td>`;
+}
+
+function renderBench(b) {
+  if (!b.available) return emptyState("Ainda não há benchmark", b.hint);
+  const cards = b.summary.map(s => `<div class="card"><h3>${esc(s.model)} · ${esc(s.suite)}</h3>
+    <div class="big">${fmt(s.similarity)}</div><div class="sub">similaridade média · ROUGE-L ${fmt(s.rouge)}</div>
+    <div class="bar"><i class="${level(s.similarity)}" style="width:${Math.round((s.similarity || 0) * 100)}%"></i></div>
+    <div class="pills"><span class="pill ${s.behavior_ok === s.n ? "ok" : "bad"}">comportamento ${s.behavior_ok}/${s.n}</span>
+      <span class="pill ${s.tools_ok === s.n ? "ok" : "bad"}">ferramentas ${s.tools_ok}/${s.n}</span></div>
+    <div class="sub">${fmt(s.latency_s, 1)}s por pergunta</div></div>`).join("");
+  const body = b.queries.map(q => `<tr class="q"><td class="cat">${esc(q.suite)} #${q.idx}</td><td class="qtext">${esc(q.query)}</td>
+      ${b.models.map(m => benchCell(q.models[m])).join("")}</tr>
+      <tr class="detail" hidden><td colspan="${b.models.length + 2}"><ul>${b.models.map(m => q.models[m]
+        ? `<li><b>${esc(m)}</b> (${esc(q.models[m].behavior)}, ${fmt(q.models[m].latency_s, 1)}s, ferramentas: ${esc(q.models[m].tools_used || "nenhuma")}): ${esc(q.models[m].answer)}</li>` : "").join("")}</ul></td></tr>`).join("");
+  return `<div class="cards">${cards}</div>
+    <div class="tablebox"><table><thead><tr><th>Suíte</th><th>Pergunta</th>${b.models.map(m => `<th>${esc(m)}<br><small>ROUGE-L / similaridade</small></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="legend">▼ = comportamento ou ferramenta diferente do esperado · amarelo = ROUGE-L abaixo de 0,15 · clique numa linha para ver a resposta.</div>`;
+}
+
+function emptyState(title, hint) { return `<div class="empty"><b>${esc(title)}</b>${esc(hint || "")}</div>`; }
+
+function runSelect(id, runs, current) {
+  return `<select id="${id}" aria-label="Execução">${runs.map(r => `<option value="${esc(r)}" ${r === current ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
+}
+
+function renderMetrics() {
+  const { quality: q, bench: b } = mdata;
+  const cur = mstate.tab === "quality" ? q : b;
+  const sel = cur.available ? runSelect(mstate.tab === "quality" ? "run-q" : "run-b", cur.runs, cur.run_id) : "";
+  $("#mwrap").innerHTML = `<div class="mhead"><h2>Métricas</h2>
+      <div class="tabs" role="tablist"><button role="tab" data-tab="quality" aria-selected="${mstate.tab === "quality"}">Qualidade das respostas</button>
+      <button role="tab" data-tab="bench" aria-selected="${mstate.tab === "bench"}">Benchmark de modelos</button></div>${sel}</div>
+    ${mstate.tab === "quality" ? renderQuality(q) : renderBench(b)}`;
+  const box = $("#mwrap");
+  box.querySelectorAll("[data-tab]").forEach(t => t.onclick = () => { mstate.tab = t.dataset.tab; renderMetrics(); });
+  box.querySelectorAll("tr.q").forEach(tr => tr.onclick = () => { tr.nextElementSibling.hidden = !tr.nextElementSibling.hidden; });
+  const rq = $("#run-q"), rb = $("#run-b"), fc = $("#f-cat"), fp = $("#f-prob");
+  if (rq) rq.onchange = () => { mstate.qrun = rq.value; loadMetrics(); };
+  if (rb) rb.onchange = () => { mstate.brun = rb.value; loadMetrics(); };
+  if (fc) fc.onchange = () => { mstate.category = fc.value; renderMetrics(); };
+  if (fp) fp.onchange = () => { mstate.onlyProblems = fp.checked; renderMetrics(); };
+}
+
+/* ---------- início ---------- */
+renderWelcome();
+show(location.hash === "#metrics" ? "metrics" : "chat");
+</script>
+</body>
+</html>
